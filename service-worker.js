@@ -2,7 +2,7 @@
 // or absent site connection (handy on site, out of signal range).
 // Bump CACHE_NAME whenever index.html/this file changes so clients pick up
 // the new version instead of serving a stale cached copy forever.
-const CACHE_NAME = "jsa-builder-v1";
+const CACHE_NAME = "jsa-builder-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
