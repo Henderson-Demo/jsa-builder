@@ -1,0 +1,995 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>JSA Builder</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#004830">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JSA Builder">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<style>
+:root{
+  --bg:#f2efe9; --paper:#fffdf9; --paper-2:#f8f4ec;
+  --ink:#211d17; --ink-soft:#5c5548; --ink-faint:#8a8272;
+  --line:#ddd5c4; --line-soft:#e9e3d6;
+  --accent:#c8501e; --accent-ink:#fff8f1; --accent-soft:#f7e2d4;
+  --focus:#2f6fb0;
+  --risk-low:#3f7d4a; --risk-low-bg:#e6f0e4;
+  --risk-medium:#9c7a12; --risk-medium-bg:#f6eecb;
+  --risk-high:#c1601c; --risk-high-bg:#faeadb;
+  --risk-critical:#ac2b22; --risk-critical-bg:#f8e0dc;
+  --shadow: 0 1px 2px rgba(30,20,10,.06), 0 8px 24px -12px rgba(30,20,10,.18);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17140f; --paper:#211d17; --paper-2:#292420;
+    --ink:#f1ece1; --ink-soft:#c7bfab; --ink-faint:#8d8471;
+    --line:#3a352b; --line-soft:#2c2820;
+    --accent:#e2712f; --accent-ink:#1c1108; --accent-soft:#3a2517;
+    --focus:#6fa8dc;
+    --risk-low:#7fbf8a; --risk-low-bg:#20301f;
+    --risk-medium:#e0c14a; --risk-medium-bg:#332a12;
+    --risk-high:#e88a4a; --risk-high-bg:#3a2413;
+    --risk-critical:#e77468; --risk-critical-bg:#3a1b17;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17140f; --paper:#211d17; --paper-2:#292420;
+  --ink:#f1ece1; --ink-soft:#c7bfab; --ink-faint:#8d8471;
+  --line:#3a352b; --line-soft:#2c2820;
+  --accent:#e2712f; --accent-ink:#1c1108; --accent-soft:#3a2517;
+  --focus:#6fa8dc;
+  --risk-low:#7fbf8a; --risk-low-bg:#20301f;
+  --risk-medium:#e0c14a; --risk-medium-bg:#332a12;
+  --risk-high:#e88a4a; --risk-high-bg:#3a2413;
+  --risk-critical:#e77468; --risk-critical-bg:#3a1b17;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box;}
+body{background:var(--bg); color:var(--ink); font-family:'Public Sans',Inter,system-ui,sans-serif; padding-inline:16px;}
+h1,h2,h3,.disp{font-family:'Barlow Semi Condensed',Inter,sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:.02em;}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums;}
+a{color:var(--accent);}
+button{font:inherit;}
+textarea{font:inherit; color:inherit;}
+input,select{font:inherit; color:inherit;}
+
+/* ---- top bar ---- */
+#topbar{
+  position:sticky; top:env(safe-area-inset-top,0px); z-index:40;
+  background:var(--paper); border-bottom:1px solid var(--line);
+  margin-inline:-16px; padding:10px 16px; box-shadow:var(--shadow);
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+#topbar .brand{display:flex; align-items:center; gap:8px; margin-right:auto;}
+#topbar .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);}
+#topbar .brand b{font-family:'Barlow Semi Condensed',sans-serif; font-weight:800; letter-spacing:.03em; font-size:15px;}
+#topbar .brand span{color:var(--ink-faint); font-size:11px;}
+.btnbar{display:flex; gap:6px; flex-wrap:wrap;}
+.btn{
+  border:1px solid var(--line); background:var(--paper-2); color:var(--ink);
+  padding:7px 11px; border-radius:7px; font-size:12.5px; cursor:pointer;
+  display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+}
+.btn:hover{border-color:var(--ink-faint);}
+.btn:focus-visible, a:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--focus); outline-offset:1px;}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700;}
+.btn.ghost{background:transparent;}
+.btn.small{padding:4px 8px; font-size:11.5px; border-radius:6px;}
+.btn.danger{color:var(--risk-critical); border-color:var(--risk-critical);}
+
+/* ---- document ---- */
+#doc{max-width:900px; margin:22px auto 60px; background:var(--paper); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); overflow:hidden;}
+.docpad{padding:26px clamp(16px,4vw,38px);}
+.section{border-top:1px solid var(--line-soft); padding-block:20px;}
+.section:first-child{border-top:none;}
+.section h2{font-size:14px; margin:0 0 14px; color:var(--ink); display:flex; align-items:center; gap:8px;}
+.section h2 .n{color:var(--accent);}
+.hint{font-size:11.5px; color:var(--ink-faint); font-weight:400; text-transform:none; letter-spacing:0;}
+
+.masthead{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:flex-end; padding-bottom:16px; border-bottom:3px solid var(--ink);}
+.masthead .co{font-size:11.5px; color:var(--ink-soft); line-height:1.5;}
+.masthead .co b{color:var(--ink); font-family:'Barlow Semi Condensed',sans-serif; font-size:15px; letter-spacing:.02em;}
+.masthead .title{font-size:clamp(26px,4vw,34px); line-height:1;}
+.masthead .title small{display:block; font-size:12px; color:var(--ink-faint); font-weight:600; letter-spacing:.08em; margin-top:4px;}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px 18px;}
+.field{display:flex; flex-direction:column; gap:3px;}
+.field label{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--ink-faint); font-weight:600;}
+.field input[type=text],.field input[type=date],.field textarea{
+  border:none; border-bottom:1.5px solid var(--line); background:transparent; padding:4px 2px; color:var(--ink); width:100%;
+}
+.field textarea{resize:none; overflow:hidden; line-height:1.45; min-height:1.6em;}
+.field input:focus,.field textarea:focus{border-bottom-color:var(--accent);}
+
+.rowlist{display:flex; flex-direction:column; gap:8px;}
+.rowlist .r{display:flex; gap:10px; align-items:flex-end;}
+.rowlist .r .field{flex:1;}
+
+.ppegrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+.ppe{border:1px solid var(--line); border-radius:8px; padding:9px 10px; display:flex; flex-direction:column; gap:6px; background:var(--paper-2);}
+.ppe .lbl{font-size:11.5px; font-weight:600;}
+.chipset{display:flex; gap:5px; flex-wrap:wrap;}
+.chip{border:1px solid var(--line); background:var(--paper); padding:3px 9px; border-radius:100px; font-size:11px; cursor:pointer; color:var(--ink-soft);}
+.chip[aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+.chip.yes[aria-pressed=true]{background:var(--risk-low); border-color:var(--risk-low); color:#fff;}
+.chip.no[aria-pressed=true]{background:var(--ink-faint); border-color:var(--ink-faint); color:#fff;}
+
+.stepcard{border:1px solid var(--line); border-radius:10px; margin-bottom:14px; overflow:visible; background:var(--paper);}
+.stepcard > .sh{display:flex; gap:10px; align-items:flex-start; padding:12px 14px; background:var(--paper-2); border-bottom:1px solid var(--line); border-radius:10px 10px 0 0;}
+.stepnum{flex:none; width:30px; height:30px; border-radius:7px; background:var(--ink); color:var(--paper); display:flex; align-items:center; justify-content:center; font-family:'Barlow Semi Condensed',sans-serif; font-weight:800;}
+.stepcard textarea.stepdesc{flex:1; border:none; background:transparent; font-size:14.5px; font-weight:600; resize:none; overflow:hidden; min-height:1.6em; color:var(--ink);}
+.stepctrls{display:flex; gap:4px;}
+.hazlist{padding:10px 14px 14px; display:flex; flex-direction:column; gap:10px;}
+.hazcard{border:1px solid var(--line-soft); border-left:4px solid var(--ink-faint); border-radius:8px; padding:10px 12px; background:var(--paper-2);}
+.hazcard[data-cat="Physical"]{border-left-color:#8a6a4a;}
+.hazcard[data-cat="Chemical"]{border-left-color:#7a6ba8;}
+.hazcard[data-cat="Environmental"]{border-left-color:#4a8a6a;}
+.hazcard[data-cat="Ergonomic"]{border-left-color:#4a7a9a;}
+.hazcard[data-cat="Sensory"]{border-left-color:#a87a4a;}
+.hazcard[data-cat="Impairment"]{border-left-color:#a84a6a;}
+.hazcard[data-cat="Incapacity"]{border-left-color:#6a8a4a;}
+.hazcard .hh{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px;}
+.hazcard .hname{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.hazcard .hname input{font-weight:700; font-size:13.5px; border:none; background:transparent; border-bottom:1px dashed var(--line); min-width:120px;}
+.cat-tag{font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); border:1px solid var(--line); padding:1px 6px; border-radius:100px;}
+.riskflow{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:6px 0;}
+.riskchip{font-family:'IBM Plex Mono',monospace; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:6px; display:inline-flex; align-items:center; gap:5px;}
+.riskchip.low{color:var(--risk-low); background:var(--risk-low-bg);}
+.riskchip.medium{color:var(--risk-medium); background:var(--risk-medium-bg);}
+.riskchip.high{color:var(--risk-high); background:var(--risk-high-bg);}
+.riskchip.critical{color:var(--risk-critical); background:var(--risk-critical-bg);}
+.riskchip input{width:34px; background:transparent; border:none; font:inherit; color:inherit; text-align:center;}
+.arrow{color:var(--ink-faint); font-size:13px;}
+.twocol{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px;}
+@media (max-width:560px){.twocol{grid-template-columns:1fr;}}
+.listfield label{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); font-weight:700;}
+.listfield textarea{width:100%; border:1px solid var(--line); border-radius:6px; background:var(--paper); padding:6px 8px; font-size:12.5px; line-height:1.5; resize:none; overflow:hidden; min-height:2.4em;}
+ul.print-list{display:none; margin:2px 0 0; padding-left:16px; font-size:12.5px; line-height:1.5;}
+ul.print-list li{margin-bottom:1px;}
+.metarow{display:flex; flex-wrap:wrap; gap:10px 16px; font-size:11.5px; color:var(--ink-soft); margin-top:6px;}
+.metarow b{color:var(--ink);}
+.consline{font-size:11.5px; font-style:italic; color:var(--ink-soft); margin:2px 0 4px;}
+.hazfoot{display:flex; justify-content:space-between; align-items:center; margin-top:8px; gap:8px; flex-wrap:wrap;}
+.resp{font-size:11px; color:var(--ink-soft);}
+.alarp{display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:700;}
+.alarp.yes{color:var(--risk-low);}
+.alarp.no{color:var(--risk-critical);}
+.addrow{display:flex; gap:8px; flex-wrap:wrap; margin-top:4px;}
+
+.sigrow{display:grid; grid-template-columns:1.1fr 1fr 1.4fr auto; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line-soft);}
+@media (max-width:640px){.sigrow{grid-template-columns:1fr 1fr; grid-template-areas:"name co" "sig sig" "del del";}
+  .sigrow .sn{grid-area:name;} .sigrow .sc{grid-area:co;} .sigrow .sp{grid-area:sig;} .sigrow .sd{grid-area:del;}}
+.sigpad{position:relative; height:64px; border:1px dashed var(--line); border-radius:6px; background:var(--paper-2); touch-action:none;}
+.sigpad canvas{width:100%; height:100%; display:block; border-radius:6px;}
+.sigpad img{width:100%; height:100%; object-fit:contain; display:none; background:#fff; border-radius:6px;}
+.sigpad .ph{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-faint); pointer-events:none;}
+
+.foot{padding:16px clamp(16px,4vw,38px) 26px; font-size:10.5px; color:var(--ink-faint); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; border-top:1px solid var(--line-soft);}
+
+/* ---- modal ---- */
+.overlay{position:fixed; inset:0; background:rgba(20,16,10,.45); display:flex; align-items:flex-end; justify-content:center; z-index:100; padding:0;}
+@media (min-width:640px){.overlay{align-items:center; padding:24px;}}
+.modal{background:var(--paper); width:100%; max-width:640px; max-height:88vh; border-radius:14px 14px 0 0; display:flex; flex-direction:column; box-shadow:var(--shadow);}
+@media (min-width:640px){.modal{border-radius:14px;}}
+.modal .mh{padding:14px 18px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px;}
+.modal .mh h3{margin:0; font-size:16px; flex:1;}
+.modal .mb{padding:14px 18px; overflow:auto; flex:1;}
+.modal .mf{padding:12px 18px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px;}
+.search{width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--paper-2); margin-bottom:10px;}
+.catchips{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+.libcard{border:1px solid var(--line); border-radius:9px; padding:10px 12px; margin-bottom:8px;}
+.libcard .lh{display:flex; justify-content:space-between; gap:8px; align-items:center;}
+.libcard .lh b{font-size:13.5px;}
+.libcard .desc{font-size:11.5px; color:var(--ink-soft); margin:3px 0 6px;}
+.editgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px;}
+.editgrid .full{grid-column:1/-1;}
+.editgrid label{font-size:10px; text-transform:uppercase; color:var(--ink-faint); font-weight:700; display:block; margin-bottom:2px;}
+.editgrid input,.editgrid textarea,.editgrid select{width:100%; border:1px solid var(--line); border-radius:6px; padding:6px 8px; background:var(--paper-2); font-size:12.5px;}
+.editgrid textarea{min-height:52px;}
+[hidden]{display:none!important;}
+
+/* ---- print ---- */
+@media print{
+  body{background:#fff; padding:0;}
+  .no-print{display:none!important;}
+  #doc{max-width:none; margin:0; border:none; box-shadow:none; border-radius:0;}
+  .docpad{padding:0 6mm;}
+  .section{break-inside:avoid; padding-block:10px;}
+  .stepcard{break-inside:avoid; border-color:#999;}
+  .hazcard{break-inside:avoid;}
+  textarea, input[type=text], input[type=date]{border:none!important; background:transparent!important; color:#111!important; -webkit-appearance:none;}
+  .listfield textarea{display:none;}
+  ul.print-list{display:block;}
+  .chip{border-color:#999;}
+  .sigpad{border:1px solid #bbb;}
+  a{color:#111; text-decoration:none;}
+}
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700;800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+
+<div id="topbar" class="no-print">
+  <div class="brand"><span class="dot"></span><b>JSA BUILDER</b><span>Henderson Demolition</span></div>
+  <div class="btnbar">
+    <button class="btn" id="btnLibrary" title="View or edit the hazard &amp; controls library">Hazard library</button>
+    <button class="btn" id="btnLoad" title="Load a previously saved JSA file">Load</button>
+    <button class="btn" id="btnSave" title="Save this JSA as a file you can reopen or reuse as a template">Save JSA</button>
+    <button class="btn" id="btnNew" title="Start a blank JSA">New</button>
+    <button class="btn" id="btnEmail" title="Open your mail app with this JSA drafted to HSQE">Email HSQE</button>
+    <button class="btn primary" id="btnPrint" title="Open the print dialog to save as PDF">Print / Save PDF</button>
+  </div>
+</div>
+
+<input type="file" id="fileLoad" accept="application/json" hidden>
+
+<div id="doc">
+  <div class="docpad">
+
+    <div class="section masthead">
+      <div class="co">
+        <b>HENDERSON DEMOLITION LTD</b><br>
+        2 Parker Street, Papakura, Auckland 2110<br>
+        (09) 298 0960
+      </div>
+      <div class="title">Job Safety<br>Analysis<small>Task Analysis · Hazard &amp; Controls Worksheet</small></div>
+    </div>
+
+    <div class="section" id="secDetails">
+      <h2><span class="n">01</span> Job details</h2>
+      <div class="grid" id="metaGrid"></div>
+    </div>
+
+    <div class="section" id="secPeople">
+      <h2><span class="n">02</span> People consulted <span class="hint">who helped work out this JSA</span></h2>
+      <div class="rowlist" id="peopleList"></div>
+      <div class="addrow no-print"><button class="btn small" id="btnAddPerson">+ Add person</button></div>
+    </div>
+
+    <div class="section" id="secPPE">
+      <h2><span class="n">03</span> PPE required</h2>
+      <div class="ppegrid" id="ppeGrid"></div>
+    </div>
+
+    <div class="section" id="secKits">
+      <h2><span class="n">04</span> Response kits <span class="hint">who provides what, on this job</span></h2>
+      <div class="grid" id="kitsGrid"></div>
+    </div>
+
+    <div class="section" id="secDesc">
+      <h2><span class="n">05</span> Description of works</h2>
+      <div class="field"><textarea id="descWorks" rows="2" placeholder="Plain-language summary of the task…"></textarea></div>
+    </div>
+
+    <div class="section" id="secSteps">
+      <h2><span class="n">06</span> Sequence of steps, hazards &amp; controls</h2>
+      <div id="stepsList"></div>
+      <div class="addrow no-print"><button class="btn primary small" id="btnAddStep">+ Add step</button></div>
+    </div>
+
+    <div class="section" id="secSign">
+      <h2><span class="n">07</span> Consultation &amp; sign-off</h2>
+      <p class="consline">I have read and understand the contents of this JSA (and any amendments made) at the time of signing, and agree to follow the method and controls outlined.</p>
+      <div id="sigHead" class="sigrow" style="border-bottom:2px solid var(--ink); padding-top:0;">
+        <b class="sn" style="font-size:11px; text-transform:uppercase; color:var(--ink-faint);">Name</b>
+        <b class="sc" style="font-size:11px; text-transform:uppercase; color:var(--ink-faint);">Company</b>
+        <b class="sp" style="font-size:11px; text-transform:uppercase; color:var(--ink-faint);">Signature</b>
+        <span class="sd"></span>
+      </div>
+      <div id="sigList"></div>
+      <div class="addrow no-print"><button class="btn small" id="btnAddSig">+ Add row</button></div>
+    </div>
+
+  </div>
+  <div class="foot">
+    <span>Generated with the Henderson Demolition JSA Builder</span>
+    <span id="genDate"></span>
+  </div>
+</div>
+
+<div class="overlay no-print" id="libOverlay" hidden>
+  <div class="modal">
+    <div class="mh">
+      <h3 id="libTitle">Hazard library</h3>
+      <button class="btn ghost small" id="libClose">Close ✕</button>
+    </div>
+    <div class="mb">
+      <input class="search" id="libSearch" placeholder="Search hazards…">
+      <div class="catchips" id="libCats"></div>
+      <button class="btn small" id="libAddNew" style="margin-bottom:10px;">+ Add custom hazard</button>
+      <div id="libList"></div>
+    </div>
+    <div class="mf">
+      <button class="btn danger small" id="libReset">Restore Henderson defaults</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const HAZARD_DEFAULTS = [{"id":"lib-air-pollution","name":"Air Pollution","category":"Environmental","description":"Release of dust, debris and fumes to harm the environment and ozone layer","consequences":["Contamination of air"],"initialCode":"5A","currentControls":["Electric machinery is preferred","Preventative maintenance program","Replacing aging fleet","Emissions reducing equipment","Flights are highly restricted","Air monitoring","NPUs","Enclosures","Water misting","Encapsulation","SOPs","Digital meetings"],"newControls":["Fleet reduced"],"residualCode":"2A","alarp":true,"significantAspect":true,"responsibility":["Mechanic Team","HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-asbestos","name":"Asbestos","category":"Chemical","description":"Inhalation & Contamination from Asbestos-Related Waste","consequences":["Respiratory Illness","Environmental Damage","Death"],"initialCode":"5A","currentControls":["Class B (Non-friable): Exclusion zone & signage","Asbestos survey","Clearance certificate","Licensed assessor","Fit tests & RPE (Half face minimum)","Class B removal training","Comply with ACOP","Mist spraying/bonding","Decontamination unit/area","Avoid breakages","H-type vacuum & wet wipes","Line MEWP","Double-wrap/bag waste","Protect floor with polythene/geocloth","SOPs","Disposable coveralls (Cat3, T5/6) & gloves","Laceless boots/boot covers","DOP & PA tests","All waste = contaminated","Transit routes","Class A (Friable): Air monitoring","NPUs","Enclosures","Bag locks","Encapsulatant","Peelaway stripper","Fit tests & RPE (Full face required)"],"newControls":["Enclosure Evacuation procedure"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Estimation Team","Operations Team","Project Manager","Site Supervisor"]},{"id":"lib-chemical-contact","name":"Chemical Contact","category":"Chemical","description":"Chemical Exposure/Contamination","consequences":["Burns & Irritation","Illness","Death"],"initialCode":"4A","currentControls":["Exclusion zone","Service disconnections","Safety data sheets","Health monitoring","SOPs","Appropriate chemical PPE","Spill kit"],"newControls":["Mobile device w/ unlimited data"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor"]},{"id":"lib-chemical-storage","name":"Chemical Storage","category":"Chemical","description":"Hazardous Substances / Gas Bottles","consequences":["Irritation","Illness","Burns","Death"],"initialCode":"4C","currentControls":["Risk assessment during procurement","Branch surveys","Containers / tanks are level","Separation and segregation","Compliant containers","SDSs","SOPs","Hazardous substance inventory","Spill kits"],"newControls":["Digital SDSs"],"residualCode":"2C","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","Operations Team","Project Manager","Site Supervisor","Operators","Labour Team"]},{"id":"lib-collapse","name":"Collapse","category":"Physical","description":"Structural Collapse","consequences":["Physical injury","Head injury","Death"],"initialCode":"3B","currentControls":["Exclusion zones & signage","Engineer reports","Load strength confirmed","Scaffolding/shoring/propping","Site-specific methodologies","MEWPs","SOPs","Weight restrictions"],"newControls":["Mobile device w/ unlimited data"],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Estimation Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-collision","name":"Collision","category":"Physical","description":"Collisions (Vehicles, Plant, Material, Structures)","consequences":["Physical Injury","Property Damage","Death"],"initialCode":"4A","currentControls":["Minimum safe distances/exclusion zones","Traffic management plan","Reversing lights/alarms","Vehicle secured for undercarriage work","Servicing/maintenance","Approaching active plant is prohibited","Spotter & training","SOPs","Driver Code of Conduct","Licenses, training & competency","Inspection checklists","CoF/WoF","GPS tracking","Hi-viz PPE","Speed limits","Hydraulic vehicle lift"],"newControls":["Driver competency assessments"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Mechanic Team","Transport Team","Project Manager","Site Supervisor","Drivers","Labour Team"]},{"id":"lib-confined-spaces","name":"Confined Spaces","category":"Physical","description":"Confined Space Asphyxiation","consequences":["Brain Damage","Illness","Death"],"initialCode":"3A","currentControls":["Cut additional access points","Purge the area","Exclusion zone & signage","Confined space training","Ventilation aids","Permit to work","SOP","Recovery plan & equipment","Spotter","Gas testers"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-crush","name":"Crush","category":"Ergonomic","description":"Crush & Entanglement Hazards (Vehicles)","consequences":["Dismemberment","Disability","Physical injury","Death"],"initialCode":"3A","currentControls":["Isolate high risk areas","Machine guards","SOPs","LOTO","Training and competency","Hydraulic vehicle lift"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["Transport Team","Mechanical Team","Operations Team","Operators","Drivers"]},{"id":"lib-drugs-alcohol","name":"Drugs & Alcohol","category":"Impairment","description":"Drugs & Alcohol (Illicit or Prescription)","consequences":["Physical Injury","Disability","Death"],"initialCode":"2A","currentControls":["Drug and alcohol policy & testing","Drug and alcohol rehabilitation","Online reporting tool"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor"]},{"id":"lib-dust","name":"Dust","category":"Chemical","description":"Dust Exposure","consequences":["Respiratory Illness"],"initialCode":"3C","currentControls":["Dust suppression","Water-fed cutting equipment","Bonding solutions","SOPs","RPE (P2 minimum)","Goggles / sealed glasses","First aid kit w/ eye wash"],"newControls":[],"residualCode":"1C","alarp":true,"significantAspect":false,"responsibility":["Operations Team","Project Manager","Site Supervisor","Operators","Labour Team"]},{"id":"lib-electrical","name":"Electrical","category":"Physical","description":"Damaged Electrical Cables and Devices","consequences":["Electric Shock","Burns","Death"],"initialCode":"3B","currentControls":["PA Tested","Lifeguard/RCD","Insulated tools & gloves","Servicing and maintenance","Asset register","LOTO","Volt sticks","SOPs","Pre-use inspections"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","Site Supervisor","Labour Team"]},{"id":"lib-explosives","name":"Explosives","category":"Physical","description":"Ordinance (Bomb/Ammo) Discovery","consequences":["Dismemberment","Death","Property Damage"],"initialCode":"3A","currentControls":["Exclusion zones","Minimal staff on site","GIS/GPS mapping","Prohibit contact with items","Open communication channels"],"newControls":["Vibration monitors"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-falling-objects","name":"Falling Objects","category":"Physical","description":"Falling Objects (Scaffold)","consequences":["Physical Injury","Disability","Death","Property Damage"],"initialCode":"4A","currentControls":["Exclusion zones","Spotter","Housekeeping","Weather monitoring","Toe boards","Loads secured/covered","Tool lanyards","Safety headwear","Site inductions"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-falls","name":"Falls","category":"Physical","description":"Falls (Height or Slips/Edges)","consequences":["Physical Injury","Sprain/strain","Disability","Death"],"initialCode":"4A","currentControls":["Exclusion zones","MEWP","Edge protection","Scaffold/propping","Fall arrest/restraint systems","Working at height training","Harness, static lines & lanyards","Rescue plans","Housekeeping","SOPs","Weather monitoring","Scaffold tags","Safety footwear","Industrial rated equipment"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-fatigue","name":"Fatigue","category":"Impairment","description":"Complacency, fatigue (mental), stress, and distractions","consequences":["Physical Injury","Disability","Death"],"initialCode":"4A","currentControls":["Monitor hours","Regular breaks","Limit night shift works","On site supervision","Drug & alcohol policy","Handsfree kits in cars","Mobile phone usage restricted on site"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor"]},{"id":"lib-fire","name":"Fire","category":"Chemical","description":"Fire/Explosion (Flammable Materials)","consequences":["Burns and Damage from Projectiles"],"initialCode":"5A","currentControls":["Hazardous substance storage","Fire system","Fire warden","Fire evacuation scheme","PA Testing","Fire extinguisher & fire watch","Hot Works' permit","SOPs","Fire alarm testing","Building WOF","Emergency drills"],"newControls":["Branch surveys","Mobile device w/ unlimited data"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["Operations Team","Project Manager","Site Supervisor","Operators","Labour Team","HSQE Team"]},{"id":"lib-flooding","name":"Flooding","category":"Physical","description":"Flooding","consequences":["Physical Injury","Disability","Death","Property Damage"],"initialCode":"3C","currentControls":["Evacuation route","Service disconnections","Drain bunds","Safety gumboots","Raised power points"],"newControls":[],"residualCode":"1C","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Mechanic Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-flora-fauna","name":"Flora/Fauna","category":"Environmental","description":"Destruction of protected plants of animals","consequences":["Harm to flora and fauna"],"initialCode":"3C","currentControls":["Contractor management procedure","Water blasting preferred over chemicals","Procurement procedure","Site assessments","SSSPs","Protections put in place before works","Flora/fauna removal carried out by third party","Tree protection plans used","Chemical storage and bunding","Double hulled fuel tank","Phasing in less toxic substances"],"newControls":[],"residualCode":"1C","alarp":true,"significantAspect":false,"responsibility":["Mechanic Team","HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-fumes","name":"Fumes","category":"Chemical","description":"Fumes and Gases","consequences":["Illness","Death"],"initialCode":"2A","currentControls":["Electric/battery equipment preferred","No petrol/diesel inside unless extracted","Ventilation","Gas testers","SDSs","SOPs"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["Operations Team","Project Manager","Site Supervisor","Operators","Labour Team"]},{"id":"lib-heat","name":"Heat","category":"Sensory","description":"Overexposure to Sun (Heat)","consequences":["Burns","Heatstroke","Dehydration","Death"],"initialCode":"3B","currentControls":["Sunscreen","Regular breaks","Provide water","Tinted safety glasses"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-hot-works","name":"Hot Works","category":"Physical","description":"Hot Works","consequences":["Fire/Explosion","Physical Injury","Burns","Death"],"initialCode":"4A","currentControls":["Exclusion zones","Isolate flammable material","PA testing","Fire watch","SOPs","Fire extinguisher/water hose","Fire retardant PPE","Competent welders"],"newControls":["Permit to work"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Mechanic Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-machine-failure","name":"Machine Failure","category":"Physical","description":"Mechanical/Operator Failure (Mobile Plant)","consequences":["Physical Injury","Entrapment","Death","Equipment damage"],"initialCode":"5A","currentControls":["Exclusion zones","Correct Machinery size/type","Servicing/maintenance, WOF/COF","Stable ground","Spotter","Emergency lowering lever","Rescue plan","Anchor points","Harness & lanyard","Safety headwear","Avoid penetrations in ground","Spreader plates/outriggers","Pre-use inspection","Wind rated","Weather reports monitored","Prestart site inspection","Competency, training & licensing","Compliant and certified","Replace aging fleet","GPS tracking","Online reporting system","Spill kits"],"newControls":["Mobile device w/ unlimited data"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Mechanic Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-manual-handling","name":"Manual Handling","category":"Ergonomic","description":"Poor Manual Handling","consequences":["Physical Injury","Sprain/strain","Disability","Death"],"initialCode":"4B","currentControls":["Mechanical aids","Site/work design","Manual handling training","Team lifts/downsizing","Competency assessments","SOPs","Safety gloves"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-noise","name":"Noise","category":"Sensory","description":"Excessive Noise (Hearing Impairment)","consequences":["Hearing damage","Physical injury","Death"],"initialCode":"5D","currentControls":["Hearing protection","Headphones/earbuds banned onsite","Equipment servicing/maintenance","Audiometry testing","Exclusion zones & signage","Operational hours limited","Positive pressure cabs","Noise barriers","Medical program","SOPs"],"newControls":["Noise monitor"],"residualCode":"2D","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-other-persons","name":"Other Persons","category":"Physical","description":"Untrained or Aggressive Persons Accessing Site","consequences":["Physical injury","Death"],"initialCode":"5A","currentControls":["Exclusion zones & signage","Open communication channels","Inductions & pre-starts","Gate locks","Spotter","Security staff/cameras","SOP"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["Operations Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-overturning","name":"Overturning","category":"Physical","description":"Overturning Vehicles/Machinery (Fall/Rollover)","consequences":["Physical Injury","Vehicle Damage","Death"],"initialCode":"4A","currentControls":["Exclusion zones","Confirm load strength","Prop/infill voids","Mark location of covered hazards","Secure/balanced loads","Housekeeping","Safe distances from trenches","SOP","Loads balanced","Loads secured/covered","Speed limits","Servicing/maintenance","Tyre servicing program","Park/tip on stable, level ground"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Transport Team","Project Manager","Site Supervisor","Drivers","Labour Team"]},{"id":"lib-poor-air","name":"Poor Air","category":"Incapacity","description":"Poor Air Quality","consequences":["Respiratory illness","Death"],"initialCode":"3D","currentControls":["Carbon cabin filter fitted to vehicle","Recycle air-con mode","Tier 3 / Stage IIIA compliant excavators","Variable power control (VPC) system","Common rail direct injection (CRDI)","Half face & full face respirators, fit tests","P2 dust masks","Negative pressure units","Air monitoring","Housekeeping","Water misting/cannons"],"newControls":["Dust monitoring devices"],"residualCode":"1D","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-poor-light","name":"Poor Light","category":"Sensory","description":"Loss of Visibility (Sun Strike & Low light conditions)","consequences":["Physical Injury","Disability","Death"],"initialCode":"3A","currentControls":["Manage driving times","Vehicle cleaning facilities","Speed monitoring","Headlights in low light"],"newControls":[],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","HSQE Manager","Operations Team","Site Supervisor"]},{"id":"lib-projectiles","name":"Projectiles","category":"Physical","description":"Projectile Debris","consequences":["Physical Injury","Property Damage","Death"],"initialCode":"3B","currentControls":["Exclusion zones","Water supplied cutting tools","Dropsheets/hoarding","Loads covered/secured","Machine guards","PA testing","Asset Register","Servicing/maintenance","Housekeeping","Online reporting system","SOPs","Competency assessments","Safety headwear & eyewear","Face shields"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Mechanic Team","Project Manager","Site Supervisor","Drivers","Labour Team"]},{"id":"lib-refuelling","name":"Refuelling","category":"Physical","description":"Refuelling Risks","consequences":["Fire/Explosion","Physical Injury","Environmental Damage","Burns","Death"],"initialCode":"4A","currentControls":["Training","Impermeable surfaces","Fire extinguisher/water hose","Spill kits","End-of-day refuelling","Low speed pumps","No smoking","Housekeeping"],"newControls":["SOP"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-service-strike","name":"Service Strike","category":"Physical","description":"Service Strike (Utilities)","consequences":["Electric Shock","Fire/Explosion","Burns","Flooding","Site Evacuation","Network Failure","Death"],"initialCode":"3A","currentControls":["3rd party disconnections","Protect/cap live services","beforeUdig reports","Confirm disconnections","Traffic management plan","Tigertails for overhead lines","Voltage testers","Emergency procedures","SOPs","Fire extinguishers/first aid kits","Site emergency drills"],"newControls":["Permit to work process"],"residualCode":"1A","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Transport Team","Project Manager","Site Supervisor","Drivers","Operators"]},{"id":"lib-sharps","name":"Sharps","category":"Physical","description":"Contact with Sharp Materials / Power tool kick-back","consequences":["Physical Injury","Infection","Illness","Death"],"initialCode":"4B","currentControls":["Machine guards","Housekeeping","Suction cups/adhesive film","Jumping into bins prohibited","Competent and/or supervised","Tools are serviced and maintained","Long sleeves/pants","SOPs","Gauntlets","Cut-resistant gloves"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","Operations Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-slips","name":"Slips","category":"Physical","description":"Slips, Trips & Falls","consequences":["Physical Injury","Head Injury","Death"],"initialCode":"3B","currentControls":["Exclusion zones & signage","Housekeeping","Adequate lighting and torches","Wet vac for fluid management","Site inspections","Weather alerts","SOP","Spill kits","Ankle support safety boots"],"newControls":["Mobile device w/ unlimited data"],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["HSQE Team","Operations Team","Project Manager","Site Supervisor","Operators"]},{"id":"lib-smoking-vaping","name":"Smoking & Vaping","category":"Chemical","description":"First and second-hand smoking and vaping products","consequences":["Illness","Death","Legal liability"],"initialCode":"4B","currentControls":["Signage","Informative posters","Encourage joining quit smoking programs","Banning smoking in the vehicles"],"newControls":["Banning smoking in the smoko rooms or on site","Building a new smoking area"],"residualCode":"3B","alarp":false,"significantAspect":true,"responsibility":["HSQE Team","Operations Team","Management Team"]},{"id":"lib-soil-pollution","name":"Soil Pollution","category":"Environmental","description":"Improper handling of waste and hazardous material","consequences":["Contamination of soil"],"initialCode":"5B","currentControls":["Internal audits","Asbestos training","Trained removalists","Geocloth and polythene to protect","SOPs & SDSs","Scrape process","Visual/sample testing clearances","H-type vacuum and wet wiping","Tipping dockets","Approved waste facilities","Compliant storage of hazardous substances","Spill kits and response training","Chemical waste facility","Double skinned fuel tank","Low volume fuel dispenser","Site environmental management training","Wet vacs and slurry containers","Wheel washing","Driveway stabilisation, mats, geocloth"],"newControls":["Geocloth and polythene to protect clean areas","Branch survey"],"residualCode":"2B","alarp":true,"significantAspect":true,"responsibility":["Mechanic Team","HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-waste-generation","name":"Waste Generation","category":"Environmental","description":"Unnecessary generation of waste","consequences":["Soil & Water Contamination","Emissions from waste"],"initialCode":"5C","currentControls":["Hiring less-used equipment","End-of-life machinery scavenged for parts","Reusable silverware and cutlery","Filtered water provided","Procurement process","Salvage","Waste minimization and diversion","Visual clearances","Housekeeping","Approved waste facilities","Waste separation process","SOPs and SDSs","Reusable coveralls for mechanics","Reusable decon units","Bin variety used","Contamination checks on materials","Relationships with multiple facilities","Green Gorilla for low value materials","Tipping dockets"],"newControls":["Assess recycling at the branch"],"residualCode":"2C","alarp":true,"significantAspect":true,"responsibility":["Mechanic Team","HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-waste-oil-batteries","name":"Waste Oil & Batteries","category":"Environmental","description":"Disposal of waste oil and batteries","consequences":["Soil & Water Contamination"],"initialCode":"5C","currentControls":["Batteries stored in covered area","Waste oil collection covered","SOPs","SDSs","Spill kits","Spill response training","Certified waste collector"],"newControls":["Set up oil filter collection"],"residualCode":"2C","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","HSQE Manager","Operations Team"]},{"id":"lib-water-pollution","name":"Water Pollution","category":"Environmental","description":"Improper handling of waste and hazardous material","consequences":["Contamination of water sources"],"initialCode":"4A","currentControls":["Spill kits and response training","SOPs and SDSs","Site environmental management training","Wet vacs and slurry containers","Geocloth to protect drains","Internal audits","Asbestos removed as per ACOP","Tipping dockets","Approved waste facilities","Hazardous substance storage","Phasing in less toxic substances","Chemical waste facility","Double skinned fuel tank","Low volume fuel dispenser","Wheel washing","Driveway stabilisation, mats, geocloth"],"newControls":["Branch surveys","Mobile device w/ unlimited data"],"residualCode":"2A","alarp":true,"significantAspect":true,"responsibility":["Mechanic Team","HSQE Team","Operations Team","Project Manager","Site Supervisor","Labour Team"]},{"id":"lib-welding","name":"Welding","category":"Physical","description":"Oxy-Acetylene Torching/Welding","consequences":["Burns, or Eye Injuries"],"initialCode":"4B","currentControls":["Hot Works' permit used","Competency & training","Hot Works PPE","Fire extinguishers & fire watch","SOPs","Burn gel","Fire fighting equipment provided","Welding helmet required for welding"],"newControls":[],"residualCode":"1B","alarp":true,"significantAspect":false,"responsibility":["Mechanic Team","Site Supervisor","HSQE Team"]},{"id":"lib-wet-weather","name":"Wet Weather","category":"Impairment","description":"Climate (Wet Conditions)","consequences":["Collision Accident","Physical Injury","Disability","Death"],"initialCode":"3C","currentControls":["Driver Code of Conduct","Servicing and Maintenance","CoF/WoF"],"newControls":[],"residualCode":"2C","alarp":true,"significantAspect":false,"responsibility":["Mechanical Team","HSQE Team","Transport Manager"]}];
+
+const RISK_LABEL = {A:"Catastrophic",B:"Major",C:"Moderate",D:"Minor",E:"Insignificant"};
+const LIKE_LABEL = {5:"Almost certain",4:"Likely",3:"Possible",2:"Unlikely",1:"Rare"};
+const MATRIX = {
+  A:{5:"critical",4:"critical",3:"critical",2:"high",1:"medium"},
+  B:{5:"critical",4:"critical",3:"high",2:"high",1:"medium"},
+  C:{5:"high",4:"high",3:"high",2:"medium",1:"low"},
+  D:{5:"high",4:"medium",3:"medium",2:"low",1:"low"},
+  E:{5:"medium",4:"low",3:"low",2:"low",1:"low"},
+};
+function bandOf(code){
+  if(!code) return null;
+  const m = /^([1-5])\s*([A-Ea-e])$/.exec(code.trim());
+  if(!m) return null;
+  const num = m[1], let_ = m[2].toUpperCase();
+  const band = MATRIX[let_] && MATRIX[let_][num];
+  return band ? {band, num, let_, label:RISK_LABEL[let_], like:LIKE_LABEL[num]} : null;
+}
+function riskChipHTML(code, editableId){
+  const b = bandOf(code);
+  const cls = b ? b.band : "medium";
+  const title = b ? (b.like+" × "+b.label) : "enter e.g. 3C";
+  return '<span class="riskchip '+cls+'" title="'+title+'"><input class="mono riscode" data-bind="'+editableId+'" value="'+(code||"")+'" maxlength="3" aria-label="Risk code"></span>';
+}
+
+function cloneDefaults(){ return JSON.parse(JSON.stringify(HAZARD_DEFAULTS)); }
+const uid = () => Math.random().toString(36).slice(2,9);
+
+function loadLibrary(){
+  try{
+    const raw = localStorage.getItem("hdl_jsa_library_v1");
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return cloneDefaults();
+}
+function saveLibrary(){
+  try{ localStorage.setItem("hdl_jsa_library_v1", JSON.stringify(state.library)); }catch(e){}
+}
+
+function blankHazardFromLib(h){
+  return {id:uid(), name:h.name, category:h.category, description:h.description,
+    consequences:[...h.consequences], initialCode:h.initialCode,
+    currentControls:[...h.currentControls], newControls:[...h.newControls],
+    residualCode:h.residualCode, alarp:h.alarp, responsibility:[...h.responsibility]};
+}
+function blankCustomHazard(){
+  return {id:uid(), name:"New hazard", category:"Physical", description:"",
+    consequences:[], initialCode:"", currentControls:[], newControls:[],
+    residualCode:"", alarp:true, responsibility:[]};
+}
+
+const state = {
+  library: loadLibrary(),
+  job: null,
+  pickerCtx: null, // stepId when picker opened to insert, null when opened as pure library manager
+};
+
+function exampleJob(){
+  const lib = state.library;
+  const byName = n => lib.find(h=>h.name===n);
+  const collision = byName("Collision"), otherPersons = byName("Other Persons"), manual = byName("Manual Handling");
+  return {
+    meta:{client:"", project:"Example Street — Residential Strip-out", workPackage:"Manual Demolition", task:"Internal strip-out",
+      jobNumber:"", jsaNumber:"1", jsaAuthor:"", address:"", suburb:"", date:new Date().toISOString().slice(0,10)},
+    people:[{id:uid(), name:"", position:"HDL Supervisor"}],
+    ppe:{hardHat:"Yes", eye:"Yes", gloves:"Standard", ear:"No", coveralls:"No", dust:"Yes", fall:"No", face:"No", resp:"No", gas:"No", rescue:"No", hotworks:"No"},
+    kits:{first:"Main Contractor to provide for general use in area", fire:"Henderson Demolition to provide at workface", spill:"Henderson Demolition to provide at workface"},
+    descWorks:"Manual strip-out of internal partitions and fittings ahead of mechanical demolition.",
+    steps:[
+      {id:uid(), desc:"Site establishment: delivery of plant & equipment", hazards:[
+        collision?blankHazardFromLib(collision):null, otherPersons?blankHazardFromLib(otherPersons):null
+      ].filter(Boolean)},
+      {id:uid(), desc:"Manual strip-out of partitions, linings & fittings", hazards:[
+        manual?blankHazardFromLib(manual):null
+      ].filter(Boolean)},
+    ],
+    signoff:[{id:uid(), name:"", company:"", sig:null}],
+  };
+}
+
+function autoGrow(el){ el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"; }
+function bindAutoGrow(el){ autoGrow(el); el.addEventListener("input",()=>autoGrow(el)); }
+
+function fieldHTML(id,label,val,type){
+  type = type||"text";
+  if(type==="textarea"){
+    return '<div class="field"><label>'+label+'</label><textarea id="'+id+'" rows="1">'+ (val||"") +'</textarea></div>';
+  }
+  return '<div class="field"><label>'+label+'</label><input type="'+type+'" id="'+id+'" value="'+(val||"").replace(/"/g,"&quot;")+'"></div>';
+}
+
+function renderMeta(){
+  const m = state.job.meta;
+  const el = document.getElementById("metaGrid");
+  el.innerHTML = [
+    fieldHTML("mClient","Client",m.client),
+    fieldHTML("mProject","Project name",m.project),
+    fieldHTML("mPackage","Work package",m.workPackage),
+    fieldHTML("mTask","Task",m.task),
+    fieldHTML("mJobNumber","Job number",m.jobNumber),
+    fieldHTML("mJsaNumber","JSA number",m.jsaNumber),
+    fieldHTML("mAuthor","JSA author",m.jsaAuthor),
+    fieldHTML("mDate","Date",m.date,"date"),
+    fieldHTML("mAddress","Address",m.address),
+    fieldHTML("mSuburb","Suburb",m.suburb),
+  ].join("");
+  el.querySelectorAll("input,textarea").forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      const map = {mClient:"client",mProject:"project",mPackage:"workPackage",mTask:"task",mJobNumber:"jobNumber",mJsaNumber:"jsaNumber",mAuthor:"jsaAuthor",mDate:"date",mAddress:"address",mSuburb:"suburb"};
+      m[map[inp.id]] = inp.value;
+    });
+  });
+}
+
+function renderPeople(){
+  const el = document.getElementById("peopleList");
+  el.innerHTML = state.job.people.map(p=>(
+    '<div class="r" data-id="'+p.id+'">'+
+      '<div class="field"><label>Name</label><input type="text" data-f="name" value="'+(p.name||"").replace(/"/g,"&quot;")+'"></div>'+
+      '<div class="field"><label>Position</label><input type="text" data-f="position" value="'+(p.position||"").replace(/"/g,"&quot;")+'"></div>'+
+      '<button class="btn small danger no-print" data-act="delPerson">✕</button>'+
+    '</div>'
+  )).join("");
+  el.querySelectorAll(".r").forEach(row=>{
+    const id = row.dataset.id;
+    row.querySelectorAll("input").forEach(inp=>inp.addEventListener("input",()=>{
+      const p = state.job.people.find(p=>p.id===id); p[inp.dataset.f]=inp.value;
+    }));
+    row.querySelector('[data-act=delPerson]').addEventListener("click",()=>{
+      state.job.people = state.job.people.filter(p=>p.id!==id); renderPeople();
+    });
+  });
+}
+
+const PPE_ITEMS = [
+  {key:"hardHat", label:"Hard hat, hi-vis, steel-toe", opts:["Yes","No"]},
+  {key:"eye", label:"Eye protection", opts:["Yes","No"]},
+  {key:"gloves", label:"Gloves", opts:["Standard","Leather","Steel mesh","No"]},
+  {key:"ear", label:"Ear muffs or plugs", opts:["Yes","No"]},
+  {key:"coveralls", label:"Coveralls", opts:["Yes","No"]},
+  {key:"dust", label:"Dust mask", opts:["Yes","No"]},
+  {key:"fall", label:"Fall protection", opts:["Yes","No"]},
+  {key:"face", label:"Face shield", opts:["Yes","No"]},
+  {key:"resp", label:"Respirator / gas mask", opts:["Yes","No"]},
+  {key:"gas", label:"Gas detector", opts:["Yes","No"]},
+  {key:"rescue", label:"Rescue / recovery equipment", opts:["Yes","No"]},
+  {key:"hotworks", label:"Hot-works PPE", opts:["Yes","No"]},
+];
+function renderPPE(){
+  const el = document.getElementById("ppeGrid");
+  el.innerHTML = PPE_ITEMS.map(item=>{
+    const cur = state.job.ppe[item.key];
+    return '<div class="ppe" data-key="'+item.key+'"><div class="lbl">'+item.label+'</div><div class="chipset">'+
+      item.opts.map(o=>'<button type="button" class="chip '+(o==="Yes"?"yes":o==="No"?"no":"")+'" aria-pressed="'+(cur===o)+'" data-val="'+o+'">'+o+'</button>').join("")+
+      '</div></div>';
+  }).join("");
+  el.querySelectorAll(".ppe").forEach(card=>{
+    const key = card.dataset.key;
+    card.querySelectorAll(".chip").forEach(chip=>{
+      chip.addEventListener("click",()=>{
+        state.job.ppe[key]=chip.dataset.val;
+        card.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed", String(c.dataset.val===chip.dataset.val)));
+      });
+    });
+  });
+}
+
+function renderKits(){
+  const el = document.getElementById("kitsGrid");
+  const k = state.job.kits;
+  el.innerHTML = [
+    fieldHTML("kFirst","First aid kit",k.first),
+    fieldHTML("kFire","Fire extinguisher",k.fire),
+    fieldHTML("kSpill","Spill kit",k.spill),
+  ].join("");
+  el.querySelector("#kFirst").addEventListener("input",e=>k.first=e.target.value);
+  el.querySelector("#kFire").addEventListener("input",e=>k.fire=e.target.value);
+  el.querySelector("#kSpill").addEventListener("input",e=>k.spill=e.target.value);
+}
+
+function listFieldHTML(label, id, arr){
+  return '<div class="listfield"><label>'+label+'</label>'+
+    '<textarea id="'+id+'" data-arr="1">'+ (arr||[]).join("\n") +'</textarea>'+
+    '<ul class="print-list" id="'+id+'_pl">'+ (arr||[]).map(x=>'<li>'+escapeHTML(x)+'</li>').join("") +'</ul>'+
+  '</div>';
+}
+function escapeHTML(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function wireListField(id, onChange){
+  const ta = document.getElementById(id);
+  const ul = document.getElementById(id+"_pl");
+  bindAutoGrow(ta);
+  ta.addEventListener("input",()=>{
+    const lines = ta.value.split("\n").map(s=>s.trim()).filter(Boolean);
+    ul.innerHTML = lines.map(x=>'<li>'+escapeHTML(x)+'</li>').join("");
+    onChange(lines);
+  });
+}
+
+function renderSteps(){
+  const el = document.getElementById("stepsList");
+  el.innerHTML = state.job.steps.map((step,i)=>stepHTML(step,i)).join("");
+  state.job.steps.forEach(step=>wireStep(step));
+  el.querySelectorAll("textarea.stepdesc").forEach(bindAutoGrow);
+}
+function stepHTML(step,i){
+  return '<div class="stepcard" data-id="'+step.id+'">'+
+    '<div class="sh">'+
+      '<div class="stepnum">'+(i+1)+'</div>'+
+      '<textarea class="stepdesc" rows="1" placeholder="Describe this step…">'+escapeHTML(step.desc)+'</textarea>'+
+      '<div class="stepctrls no-print">'+
+        '<button class="btn small" data-act="up" title="Move up">↑</button>'+
+        '<button class="btn small" data-act="down" title="Move down">↓</button>'+
+        '<button class="btn small danger" data-act="delStep" title="Delete step">✕</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="hazlist">'+
+      step.hazards.map(h=>hazardHTML(step.id,h)).join("")+
+      '<div class="addrow no-print">'+
+        '<button class="btn small" data-act="pick">+ Add hazard from library</button>'+
+        '<button class="btn small ghost" data-act="custom">+ Add custom hazard</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+function hazardHTML(stepId,h){
+  return '<div class="hazcard" data-cat="'+h.category+'" data-step="'+stepId+'" data-hid="'+h.id+'">'+
+    '<div class="hh">'+
+      '<div class="hname"><input type="text" data-f="name" value="'+(h.name||"").replace(/"/g,"&quot;")+'"><span class="cat-tag">'+h.category+'</span></div>'+
+      '<button class="btn small danger no-print" data-act="delHaz">✕</button>'+
+    '</div>'+
+    (h.description? '<div class="consline">'+escapeHTML(h.description)+'</div>' : "")+
+    listFieldHTML("Possible consequences","cons_"+h.id,h.consequences)+
+    '<div class="riskflow">'+
+      riskChipHTML(h.initialCode,"init_"+h.id)+
+      '<span class="arrow">initial → residual</span>'+
+      riskChipHTML(h.residualCode,"resid_"+h.id)+
+    '</div>'+
+    '<div class="twocol">'+
+      listFieldHTML("Current controls","cc_"+h.id,h.currentControls)+
+      listFieldHTML("Additional / new controls","nc_"+h.id,h.newControls)+
+    '</div>'+
+    '<div class="hazfoot">'+
+      '<span class="resp">Responsible: <b class="respText">'+escapeHTML((h.responsibility||[]).join(", ")||"—")+'</b></span>'+
+      '<label class="alarp '+(h.alarp?"yes":"no")+'"><input type="checkbox" data-f="alarp" '+(h.alarp?"checked":"")+'> ALARP</label>'+
+    '</div>'+
+  '</div>';
+}
+function findStep(id){ return state.job.steps.find(s=>s.id===id); }
+function findHaz(step,id){ return step.hazards.find(h=>h.id===id); }
+
+function wireStep(step){
+  const card = document.querySelector('.stepcard[data-id="'+step.id+'"]');
+  card.querySelector(".stepdesc").addEventListener("input",e=>step.desc=e.target.value);
+  card.querySelector('[data-act=delStep]').addEventListener("click",()=>{
+    state.job.steps = state.job.steps.filter(s=>s.id!==step.id); renderSteps();
+  });
+  card.querySelector('[data-act=up]').addEventListener("click",()=>moveStep(step.id,-1));
+  card.querySelector('[data-act=down]').addEventListener("click",()=>moveStep(step.id,1));
+  card.querySelector('[data-act=pick]').addEventListener("click",()=>openPicker(step.id));
+  card.querySelector('[data-act=custom]').addEventListener("click",()=>{
+    step.hazards.push(blankCustomHazard()); renderSteps();
+  });
+  step.hazards.forEach(h=>wireHazard(step,h));
+}
+function moveStep(id,dir){
+  const arr = state.job.steps; const i = arr.findIndex(s=>s.id===id);
+  const j = i+dir; if(j<0||j>=arr.length) return;
+  [arr[i],arr[j]]=[arr[j],arr[i]]; renderSteps();
+}
+function wireHazard(step,h){
+  const card = document.querySelector('.hazcard[data-hid="'+h.id+'"]');
+  card.querySelector('[data-f=name]').addEventListener("input",e=>h.name=e.target.value);
+  card.querySelector('[data-act=delHaz]').addEventListener("click",()=>{
+    step.hazards = step.hazards.filter(x=>x.id!==h.id); renderSteps();
+  });
+  card.querySelector('[data-f=alarp]').addEventListener("change",e=>{
+    h.alarp = e.target.checked;
+    card.querySelector(".alarp").className = "alarp "+(h.alarp?"yes":"no");
+  });
+  wireListField("cons_"+h.id, lines=>h.consequences=lines);
+  wireListField("cc_"+h.id, lines=>h.currentControls=lines);
+  wireListField("nc_"+h.id, lines=>h.newControls=lines);
+  const initInp = card.querySelector('[data-bind="init_'+h.id+'"]');
+  const residInp = card.querySelector('[data-bind="resid_'+h.id+'"]');
+  initInp.addEventListener("input",()=>{ h.initialCode=initInp.value; refreshChip(initInp,h.initialCode); });
+  residInp.addEventListener("input",()=>{ h.residualCode=residInp.value; refreshChip(residInp,h.residualCode); });
+}
+function refreshChip(inputEl, code){
+  const chip = inputEl.closest(".riskchip");
+  const b = bandOf(code);
+  chip.className = "riskchip "+(b?b.band:"medium");
+  chip.title = b ? (b.like+" × "+b.label) : "enter e.g. 3C";
+}
+
+function renderSignoff(){
+  const el = document.getElementById("sigList");
+  el.innerHTML = state.job.signoff.map(s=>(
+    '<div class="sigrow" data-id="'+s.id+'">'+
+      '<div class="sn"><input type="text" data-f="name" placeholder="Full name" value="'+(s.name||"").replace(/"/g,"&quot;")+'"></div>'+
+      '<div class="sc"><input type="text" data-f="company" placeholder="Company" value="'+(s.company||"").replace(/"/g,"&quot;")+'"></div>'+
+      '<div class="sp"><div class="sigpad"><canvas></canvas><img alt="signature"><span class="ph no-print">Tap &amp; drag to sign</span></div></div>'+
+      '<div class="sd no-print" style="display:flex;gap:4px;">'+
+        '<button class="btn small" data-act="clearSig">Clear</button>'+
+        '<button class="btn small danger" data-act="delSig">✕</button>'+
+      '</div>'+
+    '</div>'
+  )).join("");
+  el.querySelectorAll(".sigrow").forEach(row=>setupSigRow(row));
+}
+function setupSigRow(row){
+  const id = row.dataset.id;
+  const s = state.job.signoff.find(x=>x.id===id);
+  row.querySelectorAll("input[data-f]").forEach(inp=>inp.addEventListener("input",()=>s[inp.dataset.f]=inp.value));
+  const canvas = row.querySelector("canvas");
+  const img = row.querySelector("img");
+  const ph = row.querySelector(".ph");
+  function showSaved(){
+    if(s.sig){ img.src=s.sig; img.style.display="block"; canvas.style.display="none"; ph.style.display="none"; }
+    else{ img.style.display="none"; canvas.style.display="block"; ph.style.display="flex"; }
+  }
+  showSaved();
+
+  // row-level controls: wired regardless of whether canvas drawing is available
+  row.querySelector('[data-act=delSig]').addEventListener("click",()=>{
+    state.job.signoff = state.job.signoff.filter(x=>x.id!==id); renderSignoff();
+  });
+  row.querySelector('[data-act=clearSig]').addEventListener("click",()=>{
+    s.sig=null;
+    try{ ctx && ctx.clearRect(0,0,canvas.width,canvas.height); }catch(e){}
+    showSaved();
+  });
+
+  const ctx = canvas.getContext && canvas.getContext("2d");
+  if(!ctx) return; // canvas drawing unsupported in this view; row controls above still work
+  function fit(){
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1,r.width*2); canvas.height = Math.max(1,r.height*2);
+    ctx.scale(2,2); ctx.lineWidth=2; ctx.lineCap="round"; ctx.strokeStyle=getComputedStyle(document.body).getPropertyValue("--ink")||"#111";
+  }
+  fit();
+  let drawing=false, last=null;
+  function pos(e){ const r=canvas.getBoundingClientRect(); return {x:(e.clientX-r.left), y:(e.clientY-r.top)}; }
+  canvas.addEventListener("pointerdown",e=>{ drawing=true; last=pos(e); canvas.setPointerCapture(e.pointerId); ph.style.display="none"; });
+  canvas.addEventListener("pointermove",e=>{
+    if(!drawing) return; const p=pos(e); ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke(); last=p;
+  });
+  function finish(){
+    if(!drawing) return; drawing=false;
+    s.sig = canvas.toDataURL("image/png");
+  }
+  canvas.addEventListener("pointerup",finish);
+  canvas.addEventListener("pointerleave",finish);
+}
+
+function renderDesc(){
+  const ta = document.getElementById("descWorks");
+  ta.value = state.job.descWorks||"";
+  bindAutoGrow(ta);
+  ta.addEventListener("input",()=>state.job.descWorks=ta.value);
+}
+
+function renderAll(){
+  renderMeta(); renderPeople(); renderPPE(); renderKits(); renderDesc(); renderSteps(); renderSignoff();
+  document.getElementById("genDate").textContent = "Prepared "+ new Date().toLocaleDateString("en-NZ",{day:"2-digit",month:"short",year:"numeric"});
+  autosave();
+}
+
+function autosave(){
+  try{ localStorage.setItem("hdl_jsa_draft_v1", JSON.stringify(state.job)); }catch(e){}
+}
+document.addEventListener("input", ()=>{ clearTimeout(window.__as); window.__as=setTimeout(autosave,400); });
+document.addEventListener("change", ()=>{ clearTimeout(window.__as); window.__as=setTimeout(autosave,400); });
+
+// ---------- hazard picker / library modal ----------
+const CATS = ["Physical","Chemical","Environmental","Ergonomic","Sensory","Impairment","Incapacity"];
+let activeCats = new Set();
+function openPicker(stepId){
+  state.pickerCtx = stepId || null;
+  document.getElementById("libTitle").textContent = stepId ? "Add a hazard to this step" : "Hazard library";
+  document.getElementById("libOverlay").hidden = false;
+  document.getElementById("libSearch").value = "";
+  activeCats = new Set();
+  renderLibCats(); renderLibList();
+  document.getElementById("libSearch").focus();
+}
+function closePicker(){ document.getElementById("libOverlay").hidden = true; state.pickerCtx=null; }
+function renderLibCats(){
+  const el = document.getElementById("libCats");
+  el.innerHTML = CATS.map(c=>'<button type="button" class="chip" data-c="'+c+'" aria-pressed="'+activeCats.has(c)+'">'+c+'</button>').join("");
+  el.querySelectorAll(".chip").forEach(ch=>ch.addEventListener("click",()=>{
+    const c = ch.dataset.c;
+    activeCats.has(c) ? activeCats.delete(c) : activeCats.add(c);
+    renderLibCats(); renderLibList();
+  }));
+}
+function renderLibList(){
+  const q = (document.getElementById("libSearch").value||"").toLowerCase();
+  const list = state.library.filter(h=>{
+    if(activeCats.size && !activeCats.has(h.category)) return false;
+    if(!q) return true;
+    return (h.name+" "+h.category+" "+h.description).toLowerCase().includes(q);
+  });
+  const el = document.getElementById("libList");
+  if(!list.length){ el.innerHTML = '<p style="color:var(--ink-faint);font-size:12.5px;">No hazards match.</p>'; return; }
+  el.innerHTML = list.map(h=>{
+    const b = bandOf(h.initialCode);
+    return '<div class="libcard" data-id="'+h.id+'">'+
+      '<div class="lh">'+
+        '<div><b>'+escapeHTML(h.name)+'</b> <span class="cat-tag">'+h.category+'</span></div>'+
+        '<div style="display:flex;gap:6px;">'+
+          (state.pickerCtx? '<button class="btn small primary" data-act="use">Use</button>' : "")+
+          '<button class="btn small ghost" data-act="edit">Edit</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="desc">'+escapeHTML(h.description)+'</div>'+
+      '<div class="riskflow"><span class="riskchip '+(b?b.band:"medium")+'" style="pointer-events:none;">'+ (h.initialCode||"—") +'</span><span class="arrow">→</span><span class="riskchip '+(bandOf(h.residualCode)?bandOf(h.residualCode).band:"medium")+'" style="pointer-events:none;">'+(h.residualCode||"—")+'</span></div>'+
+      '<div class="editwrap" hidden></div>'+
+    '</div>';
+  }).join("");
+  el.querySelectorAll(".libcard").forEach(card=>{
+    const id = card.dataset.id;
+    const use = card.querySelector('[data-act=use]');
+    if(use) use.addEventListener("click",()=>{
+      const step = findStep(state.pickerCtx);
+      const h = state.library.find(x=>x.id===id);
+      step.hazards.push(blankHazardFromLib(h));
+      renderSteps(); closePicker();
+    });
+    card.querySelector('[data-act=edit]').addEventListener("click",()=>toggleEdit(card,id));
+  });
+}
+function toggleEdit(card,id){
+  const wrap = card.querySelector(".editwrap");
+  if(!wrap.hidden){ wrap.hidden=true; wrap.innerHTML=""; return; }
+  const h = state.library.find(x=>x.id===id);
+  wrap.hidden=false;
+  wrap.innerHTML = '<div class="editgrid">'+
+    '<div class="full"><label>Name</label><input data-f="name" value="'+escapeHTML(h.name)+'"></div>'+
+    '<div><label>Category</label><select data-f="category">'+CATS.map(c=>'<option '+(c===h.category?"selected":"")+'>'+c+'</option>').join("")+'</select></div>'+
+    '<div><label>Initial risk code</label><input data-f="initialCode" value="'+escapeHTML(h.initialCode)+'" maxlength="3" placeholder="e.g. 3C"></div>'+
+    '<div class="full"><label>Description</label><textarea data-f="description">'+escapeHTML(h.description)+'</textarea></div>'+
+    '<div class="full"><label>Consequences (one per line)</label><textarea data-f="consequences">'+ (h.consequences||[]).join("\n") +'</textarea></div>'+
+    '<div class="full"><label>Current controls (one per line)</label><textarea data-f="currentControls">'+ (h.currentControls||[]).join("\n") +'</textarea></div>'+
+    '<div class="full"><label>Additional / new controls (one per line)</label><textarea data-f="newControls">'+ (h.newControls||[]).join("\n") +'</textarea></div>'+
+    '<div><label>Residual risk code</label><input data-f="residualCode" value="'+escapeHTML(h.residualCode)+'" maxlength="3" placeholder="e.g. 1C"></div>'+
+    '<div><label>Responsible (comma separated)</label><input data-f="responsibility" value="'+escapeHTML((h.responsibility||[]).join(", "))+'"></div>'+
+    '<div class="full" style="display:flex;justify-content:space-between;align-items:center;">'+
+      '<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;text-transform:none;"><input type="checkbox" data-f="alarp" '+(h.alarp?"checked":"")+' style="width:auto;"> ALARP</label>'+
+      '<span style="display:flex;gap:8px;">'+
+        '<button class="btn small danger" data-act="delLib">Delete from library</button>'+
+        '<button class="btn small primary" data-act="saveLib">Save changes</button>'+
+      '</span>'+
+    '</div>'+
+  '</div>';
+  wrap.querySelector('[data-act=saveLib]').addEventListener("click",()=>{
+    h.name = wrap.querySelector('[data-f=name]').value;
+    h.category = wrap.querySelector('[data-f=category]').value;
+    h.description = wrap.querySelector('[data-f=description]').value;
+    h.initialCode = wrap.querySelector('[data-f=initialCode]').value;
+    h.residualCode = wrap.querySelector('[data-f=residualCode]').value;
+    h.consequences = wrap.querySelector('[data-f=consequences]').value.split("\n").map(s=>s.trim()).filter(Boolean);
+    h.currentControls = wrap.querySelector('[data-f=currentControls]').value.split("\n").map(s=>s.trim()).filter(Boolean);
+    h.newControls = wrap.querySelector('[data-f=newControls]').value.split("\n").map(s=>s.trim()).filter(Boolean);
+    h.responsibility = wrap.querySelector('[data-f=responsibility]').value.split(",").map(s=>s.trim()).filter(Boolean);
+    h.alarp = wrap.querySelector('[data-f=alarp]').checked;
+    saveLibrary(); renderLibList();
+  });
+  wrap.querySelector('[data-act=delLib]').addEventListener("click",()=>{
+    state.library = state.library.filter(x=>x.id!==id); saveLibrary(); renderLibList();
+  });
+}
+document.getElementById("libSearch").addEventListener("input",renderLibList);
+document.getElementById("libClose").addEventListener("click",closePicker);
+document.getElementById("libOverlay").addEventListener("click",e=>{ if(e.target.id==="libOverlay") closePicker(); });
+document.getElementById("libAddNew").addEventListener("click",()=>{
+  const h = blankCustomHazard(); state.library.unshift(h); saveLibrary(); renderLibList();
+  const card = document.querySelector('.libcard[data-id="'+h.id+'"]'); if(card) toggleEdit(card,h.id);
+});
+document.getElementById("libReset").addEventListener("click",()=>{
+  if(!confirm("Replace your hazard library with Henderson Demolition's default 40 hazards? Custom edits and additions will be lost.")) return;
+  state.library = cloneDefaults(); saveLibrary(); renderLibList();
+});
+document.getElementById("btnLibrary").addEventListener("click",()=>openPicker(null));
+
+// ---------- top bar actions ----------
+document.getElementById("btnAddPerson").addEventListener("click",()=>{ state.job.people.push({id:uid(),name:"",position:""}); renderPeople(); });
+document.getElementById("btnAddStep").addEventListener("click",()=>{ state.job.steps.push({id:uid(),desc:"",hazards:[]}); renderSteps(); });
+document.getElementById("btnAddSig").addEventListener("click",()=>{ state.job.signoff.push({id:uid(),name:"",company:"",sig:null}); renderSignoff(); });
+
+document.getElementById("btnNew").addEventListener("click",()=>{
+  if(!confirm("Start a new blank JSA? Unsaved changes to the current one will be lost.")) return;
+  state.job = {meta:{client:"",project:"",workPackage:"",task:"",jobNumber:"",jsaNumber:"",jsaAuthor:"",address:"",suburb:"",date:new Date().toISOString().slice(0,10)},
+    people:[{id:uid(),name:"",position:""}], ppe:{hardHat:"Yes",eye:"Yes",gloves:"No",ear:"No",coveralls:"No",dust:"No",fall:"No",face:"No",resp:"No",gas:"No",rescue:"No",hotworks:"No"},
+    kits:{first:"",fire:"",spill:""}, descWorks:"", steps:[{id:uid(),desc:"",hazards:[]}], signoff:[{id:uid(),name:"",company:"",sig:null}]};
+  renderAll();
+});
+
+function fmtDate(d){
+  if(!d) return "—";
+  try{ const dt = new Date(d+"T00:00:00"); return dt.toLocaleDateString("en-NZ",{day:"2-digit",month:"short",year:"numeric"}); }catch(e){ return d; }
+}
+
+const PRINT_CSS = `
+  *{box-sizing:border-box;} body{font-family:'Public Sans',Inter,system-ui,sans-serif; color:#211d17; padding:22px 26px; max-width:900px; margin:0 auto;}
+  h2{font-family:'Barlow Semi Condensed',Inter,sans-serif; text-transform:uppercase; letter-spacing:.03em; font-size:14px; border-top:1px solid #e9e3d6; padding-top:14px; margin-top:18px;}
+  .pmast{display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:flex-end; padding-bottom:14px; border-bottom:3px solid #211d17; font-size:11.5px; line-height:1.5;}
+  .ptitle{font-family:'Barlow Semi Condensed',sans-serif; font-weight:700; text-transform:uppercase; font-size:28px; line-height:1;}
+  .ptitle small{display:block; font-size:11px; color:#8a8272; font-weight:600; letter-spacing:.08em; margin-top:4px;}
+  .pgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px 20px; margin-top:14px; font-size:12px;}
+  .pfield{display:flex; flex-direction:column; border-bottom:1px solid #ddd5c4; padding-bottom:3px;}
+  .pfield span{font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; color:#8a8272;}
+  .ptable{width:100%; border-collapse:collapse; font-size:12px; margin-top:8px;}
+  .ptable th{text-align:left; font-size:10px; text-transform:uppercase; color:#8a8272; border-bottom:1px solid #211d17; padding:4px 8px 4px 0;}
+  .ptable td{padding:6px 8px 6px 0; border-bottom:1px solid #e9e3d6;}
+  .pppe{display:grid; grid-template-columns:repeat(3,1fr); gap:6px 20px; font-size:12px; margin-top:8px;}
+  .prow{display:flex; justify-content:space-between; border-bottom:1px solid #e9e3d6; padding-bottom:3px; gap:10px;}
+  .prow span{color:#5c5548;}
+  .pstep{border:1px solid #ddd5c4; border-radius:8px; margin-top:12px; page-break-inside:avoid;}
+  .pstephead{display:flex; gap:10px; align-items:center; background:#f8f4ec; padding:8px 12px; border-bottom:1px solid #ddd5c4; border-radius:8px 8px 0 0; font-size:13.5px;}
+  .pnum{width:24px; height:24px; border-radius:6px; background:#211d17; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;}
+  .phazlist{padding:10px 12px;}
+  .phaz{border:1px solid #e9e3d6; border-radius:7px; padding:9px 11px; margin-bottom:8px; page-break-inside:avoid;}
+  .phazhead{display:flex; justify-content:space-between; gap:8px; font-size:13px; margin-bottom:4px;}
+  .ptag{font-size:9px; text-transform:uppercase; letter-spacing:.05em; color:#8a8272; border:1px solid #ddd5c4; padding:1px 6px; border-radius:100px; align-self:flex-start;}
+  .pmuted{font-size:11.5px; color:#5c5548; margin:2px 0;}
+  .prisk{display:flex; align-items:center; gap:8px; margin:6px 0; flex-wrap:wrap; font-size:11px;}
+  .pchip{font-family:'IBM Plex Mono',monospace; font-weight:700; padding:2px 8px; border-radius:6px;}
+  .pchip.low{color:#3f7d4a; background:#e6f0e4;} .pchip.medium{color:#9c7a12; background:#f6eecb;}
+  .pchip.high{color:#c1601c; background:#faeadb;} .pchip.critical{color:#ac2b22; background:#f8e0dc;}
+  .parrow{color:#8a8272;} .palarp{margin-left:auto; font-weight:700;}
+  .ptwocol{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  .plabel{font-size:9.5px; text-transform:uppercase; letter-spacing:.05em; color:#8a8272; font-weight:700; margin-bottom:2px;}
+  .ptwocol ul{margin:0; padding-left:16px; font-size:11.5px; line-height:1.5;}
+  .psig{max-height:40px; max-width:140px;}
+  .pfoot{margin-top:20px; padding-top:10px; border-top:1px solid #e9e3d6; font-size:10px; color:#8a8272;}
+  @media print{ body{padding:0 6mm;} }
+`;
+
+function buildPrintHTML(){
+  const j = state.job, m = j.meta;
+  const ppeRows = PPE_ITEMS.map(it=>'<div class="prow"><span>'+it.label+'</span><b>'+escapeHTML(j.ppe[it.key]||"—")+'</b></div>').join("");
+  const peopleRows = j.people.filter(p=>p.name||p.position).map(p=>'<tr><td>'+escapeHTML(p.name||"—")+'</td><td>'+escapeHTML(p.position||"—")+'</td></tr>').join("") || '<tr><td colspan="2">—</td></tr>';
+  const stepsHTML = j.steps.map((s,i)=>{
+    const hazHTML = s.hazards.map(h=>{
+      const ib=bandOf(h.initialCode), rb=bandOf(h.residualCode);
+      return '<div class="phaz">'+
+        '<div class="phazhead"><b>'+escapeHTML(h.name)+'</b><span class="ptag">'+escapeHTML(h.category)+'</span></div>'+
+        (h.description?'<div class="pmuted">'+escapeHTML(h.description)+'</div>':"")+
+        (h.consequences&&h.consequences.length?'<div class="pmuted">Consequences: '+escapeHTML(h.consequences.join(", "))+'</div>':"")+
+        '<div class="prisk"><span class="pchip '+(ib?ib.band:"medium")+'">'+escapeHTML(h.initialCode||"—")+'</span><span class="parrow">initial → residual</span><span class="pchip '+(rb?rb.band:"medium")+'">'+escapeHTML(h.residualCode||"—")+'</span>'+
+        '<span class="palarp">'+(h.alarp?"ALARP ✓":"ALARP —")+'</span></div>'+
+        '<div class="ptwocol">'+
+          '<div><div class="plabel">Current controls</div><ul>'+((h.currentControls||[]).map(c=>'<li>'+escapeHTML(c)+'</li>').join("")||'<li>—</li>')+'</ul></div>'+
+          '<div><div class="plabel">Additional / new controls</div><ul>'+((h.newControls&&h.newControls.length)?h.newControls.map(c=>'<li>'+escapeHTML(c)+'</li>').join(""):'<li>None</li>')+'</ul></div>'+
+        '</div>'+
+        '<div class="pmuted">Responsible: '+escapeHTML((h.responsibility||[]).join(", ")||"—")+'</div>'+
+      '</div>';
+    }).join("") || '<div class="pmuted">No hazards added to this step.</div>';
+    return '<div class="pstep"><div class="pstephead"><span class="pnum">'+(i+1)+'</span><b>'+escapeHTML(s.desc||"(step not described)")+'</b></div><div class="phazlist">'+hazHTML+'</div></div>';
+  }).join("") || '<p class="pmuted">No steps added.</p>';
+  const sigRows = j.signoff.map(s=>'<tr><td>'+escapeHTML(s.name||"—")+'</td><td>'+escapeHTML(s.company||"—")+'</td><td>'+(s.sig?'<img src="'+s.sig+'" class="psig">':'<span class="pmuted">Not signed</span>')+'</td></tr>').join("") || '<tr><td colspan="3">—</td></tr>';
+  const fieldPairs = [["Client",m.client],["Project name",m.project],["Work package",m.workPackage],["Task",m.task],
+    ["Job number",m.jobNumber],["JSA number",m.jsaNumber],["JSA author",m.jsaAuthor],["Date",fmtDate(m.date)],
+    ["Address",m.address],["Suburb",m.suburb]];
+  const fieldsHTML = fieldPairs.map(([label,val])=>'<div class="pfield"><span>'+label+'</span><b>'+escapeHTML(val||"—")+'</b></div>').join("");
+
+  return '<!doctype html><html><head><meta charset="utf-8"><title>JSA - '+escapeHTML(m.project||"Job Safety Analysis")+'</title>'+
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@600&display=swap" rel="stylesheet">'+
+    '<style>'+PRINT_CSS+'</style></head><body>'+
+    '<div class="pmast"><div><b style="font-family:\'Barlow Semi Condensed\',sans-serif;font-size:15px;">HENDERSON DEMOLITION LTD</b><br>2 Parker Street, Papakura, Auckland 2110<br>(09) 298 0960</div><div class="ptitle">Job Safety Analysis<small>Task Analysis · Hazard &amp; Controls Worksheet</small></div></div>'+
+    '<div class="pgrid">'+fieldsHTML+'</div>'+
+    '<h2>People consulted</h2><table class="ptable"><tr><th>Name</th><th>Position</th></tr>'+peopleRows+'</table>'+
+    '<h2>PPE required</h2><div class="pppe">'+ppeRows+'</div>'+
+    '<h2>Response kits</h2><div class="pppe"><div class="prow"><span>First aid kit</span><b>'+escapeHTML(j.kits.first||"—")+'</b></div><div class="prow"><span>Fire extinguisher</span><b>'+escapeHTML(j.kits.fire||"—")+'</b></div><div class="prow"><span>Spill kit</span><b>'+escapeHTML(j.kits.spill||"—")+'</b></div></div>'+
+    '<h2>Description of works</h2><p style="font-size:12.5px;">'+escapeHTML(j.descWorks||"—")+'</p>'+
+    '<h2>Sequence of steps, hazards &amp; controls</h2>'+stepsHTML+
+    '<h2>Consultation &amp; sign-off</h2><p class="pmuted">I have read and understand the contents of this JSA (and any amendments made) at the time of signing, and agree to follow the method and controls outlined.</p>'+
+    '<table class="ptable"><tr><th>Name</th><th>Company</th><th>Signature</th></tr>'+sigRows+'</table>'+
+    '<div class="pfoot">Generated with the Henderson Demolition JSA Builder · '+ new Date().toLocaleDateString("en-NZ",{day:"2-digit",month:"short",year:"numeric"}) +'</div>'+
+  '</body></html>';
+}
+
+document.getElementById("btnPrint").addEventListener("click",()=>{
+  const html = buildPrintHTML();
+  let w = null;
+  try{ w = window.open("", "_blank"); }catch(e){}
+  if(w && !w.closed){
+    w.document.open(); w.document.write(html); w.document.close();
+    const tryPrint = ()=>{ try{ w.focus(); w.print(); }catch(e){} };
+    try{ w.addEventListener("load", tryPrint); }catch(e){}
+    setTimeout(tryPrint, 400);
+  } else {
+    alert("Your browser blocked the print window. Please allow pop-ups for this page (or open this JSA in its own browser tab) and try again.");
+  }
+});
+
+function showEmailFallback(to, subject, body){
+  const ov = document.createElement("div");
+  ov.className = "overlay no-print";
+  ov.innerHTML = '<div class="modal"><div class="mh"><h3>Email to HSQE</h3><button class="btn ghost small" data-close>Close ✕</button></div>'+
+    '<div class="mb">'+
+      '<p style="font-size:12.5px;color:var(--ink-soft);margin-top:0;">We tried to open your mail app. If nothing opened, copy these details into an email yourself — and attach the PDF you just saved.</p>'+
+      '<div class="editgrid"><div class="full"><label>To</label><input readonly value="'+escapeHTML(to)+'"></div>'+
+      '<div class="full"><label>Subject</label><input readonly value="'+escapeHTML(subject)+'"></div>'+
+      '<div class="full"><label>Body</label><textarea readonly style="min-height:180px;">'+escapeHTML(body)+'</textarea></div></div>'+
+    '</div><div class="mf"><button class="btn small primary" data-copy>Copy details</button></div></div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e=>{ if(e.target===ov) ov.remove(); });
+  ov.querySelector('[data-close]').addEventListener("click",()=>ov.remove());
+  ov.querySelector('[data-copy]').addEventListener("click", async (e)=>{
+    const text = "To: "+to+"\n"+"Subject: "+subject+"\n\n"+body;
+    try{ await navigator.clipboard.writeText(text); e.target.textContent="Copied"; }
+    catch(err){ e.target.textContent="Select the text above to copy"; }
+  });
+}
+
+document.getElementById("btnEmail").addEventListener("click",()=>{
+  const m = state.job.meta;
+  const to = "hsqe@hendersondemo.co.nz";
+  const subject = "JSA - "+(m.project||"Untitled project")+(m.jobNumber?" - Job "+m.jobNumber:"");
+  const body = "Hi HSQE team,\n\nPlease find the completed JSA for the above job attached.\n\n"+
+    "(Save this JSA as a PDF first using \"Print / Save PDF\", then attach that file here before sending — browsers can't attach it automatically.)\n\n"+
+    "Job number: "+(m.jobNumber||"—")+"\nJSA number: "+(m.jsaNumber||"—")+"\nPrepared by: "+(m.jsaAuthor||"—")+"\n\nThanks.";
+  const mailto = "mailto:"+to+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  try{
+    const a = document.createElement("a");
+    a.href = mailto; a.style.display = "none"; a.target = "_blank";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }catch(e){}
+  showEmailFallback(to, subject, body);
+});
+
+document.getElementById("btnSave").addEventListener("click", async ()=>{
+  const m = state.job.meta;
+  const fname = "JSA_"+(m.jobNumber||"draft")+"_"+(m.project||"job").replace(/[^a-z0-9]+/gi,"_").slice(0,40)+".json";
+  const data = JSON.stringify(state.job, null, 2);
+  try{
+    const downloads = await claude.use("downloads");
+    if(downloads){
+      await downloads.save({filename:fname, data});
+      return;
+    }
+  }catch(e){}
+  // fallback: no capability available — offer via a same-tab data URL open (best effort)
+  try{
+    const blob = new Blob([data], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, "_blank");
+    if(!w) alert("Could not open a download. Your browser may be blocking pop-ups.");
+    setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  }catch(e){ alert("Sorry, saving isn't available in this browser."); }
+});
+
+document.getElementById("btnLoad").addEventListener("click",()=>document.getElementById("fileLoad").click());
+document.getElementById("fileLoad").addEventListener("change",e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const job = JSON.parse(reader.result);
+      if(!job || !job.meta || !job.steps) throw new Error("bad file");
+      state.job = job; renderAll();
+    }catch(err){ alert("That file doesn't look like a saved JSA."); }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// ---------- boot ----------
+(function start(){
+  let draft = null;
+  try{ const raw = localStorage.getItem("hdl_jsa_draft_v1"); if(raw) draft = JSON.parse(raw); }catch(e){}
+  state.job = draft && draft.steps ? draft : exampleJob();
+  renderAll();
+})();
+
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+  });
+}
+</script>
+
+</body></html>
