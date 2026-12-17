@@ -1395,11 +1395,23 @@ function parseNZDate(s){
   return dt;
 }
 
+function parseFlexibleDate(s){
+  if(typeof s !== "string") return null;
+  const v = s.trim();
+  // The Apps Script backend serialises Sheet date cells as full ISO 8601 timestamps
+  // (e.g. "2027-05-09T00:00:00.000Z"), not DD/MM/YY — handle that first.
+  if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(v)){
+    const dt = new Date(v);
+    return isNaN(dt.getTime()) ? null : dt;
+  }
+  return parseNZDate(v);
+}
+
 function competencyStatus(value){
   if(value===undefined || value===null || String(value).trim()==="") return {ok:false, reason:"missing"};
   const v = String(value).trim();
   if(v.toUpperCase()==="Y") return {ok:true};
-  const dt = parseNZDate(v);
+  const dt = parseFlexibleDate(v);
   if(dt){
     const today = new Date(); today.setHours(0,0,0,0);
     if(dt.getTime() >= today.getTime()) return {ok:true, expiry:dt};
@@ -1446,7 +1458,8 @@ function loadRoster(){
   fetch(JSA_BACKEND_URL + "?action=roster")
     .then(r=>r.json())
     .then(data=>{
-      state.roster = Array.isArray(data) ? data : (data && data.roster) || [];
+      // the backend returns {status:"ok", people:[...]}
+      state.roster = Array.isArray(data) ? data : (data && (data.people || data.roster)) || [];
       renderRosterDatalist();
     })
     .catch(e=>{ console.warn("Could not load roster for competency check", e); });
