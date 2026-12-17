@@ -813,6 +813,18 @@ function exampleJob(){
   };
 }
 
+function blankJob(){
+  return {
+    meta:{client:"",project:"",workPackage:"",task:"",jobNumber:"",jsaNumber:"",jsaAuthor:"",address:"",suburb:"",date:new Date().toISOString().slice(0,10)},
+    people:[{id:uid(),name:"",position:""}],
+    ppe:{hardHat:"Yes",eye:"Yes",gloves:"No",ear:"No",coveralls:"No",dust:"No",fall:"No",face:"No",resp:"No",gas:"No",rescue:"No",hotworks:"No"},
+    kits:{first:"",fire:"",spill:""},
+    descWorks:"",
+    steps:[{id:uid(),desc:"",hazards:[]}],
+    signoff:[{id:uid(),name:"",company:"",sig:null}],
+  };
+}
+
 function autoGrow(el){ el.style.height="auto"; el.style.height=(el.scrollHeight+2)+"px"; }
 function bindAutoGrow(el){ autoGrow(el); el.addEventListener("input",()=>autoGrow(el)); }
 
@@ -1045,7 +1057,6 @@ function renderSignoff(){
 function setupSigRow(row){
   const id = row.dataset.id;
   const s = state.job.signoff.find(x=>x.id===id);
-  row.querySelectorAll("input[data-f]").forEach(inp=>inp.addEventListener("input",()=>s[inp.dataset.f]=inp.value));
   const canvas = row.querySelector("canvas");
   const img = row.querySelector("img");
   const ph = row.querySelector(".ph");
@@ -1053,6 +1064,20 @@ function setupSigRow(row){
     if(s.sig){ img.src=s.sig; img.style.display="block"; canvas.style.display="none"; ph.style.display="none"; }
     else{ img.style.display="none"; canvas.style.display="block"; ph.style.display="flex"; }
   }
+  row.querySelectorAll("input[data-f]").forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      s[inp.dataset.f]=inp.value;
+      // a signature only ever attests to whoever was named when it was drawn — if the name
+      // changes afterwards (typo fix, picking a different person, whatever), the old signature
+      // is stale and must not silently carry over to the new name. Clear it and force a re-sign,
+      // which also makes sure the competency check re-runs for whoever is named now.
+      if(inp.dataset.f === "name" && s.sig){
+        s.sig = null;
+        try{ ctx && ctx.clearRect(0,0,canvas.width,canvas.height); }catch(e){}
+        showSaved();
+      }
+    });
+  });
   showSaved();
 
   // row-level controls: wired regardless of whether canvas drawing is available
@@ -1231,9 +1256,7 @@ document.getElementById("btnAddSig").addEventListener("click",()=>{ state.job.si
 
 document.getElementById("btnNew").addEventListener("click",()=>{
   if(!confirm("Start a new blank JSA? Unsaved changes to the current one will be lost.")) return;
-  state.job = {meta:{client:"",project:"",workPackage:"",task:"",jobNumber:"",jsaNumber:"",jsaAuthor:"",address:"",suburb:"",date:new Date().toISOString().slice(0,10)},
-    people:[{id:uid(),name:"",position:""}], ppe:{hardHat:"Yes",eye:"Yes",gloves:"No",ear:"No",coveralls:"No",dust:"No",fall:"No",face:"No",resp:"No",gas:"No",rescue:"No",hotworks:"No"},
-    kits:{first:"",fire:"",spill:""}, descWorks:"", steps:[{id:uid(),desc:"",hazards:[]}], signoff:[{id:uid(),name:"",company:"",sig:null}]};
+  state.job = blankJob();
   renderAll();
 });
 
@@ -1734,7 +1757,7 @@ document.getElementById("fileLoad").addEventListener("change",e=>{
 (function start(){
   let draft = null;
   try{ const raw = localStorage.getItem("hdl_jsa_draft_v1"); if(raw) draft = JSON.parse(raw); }catch(e){}
-  state.job = draft && draft.steps ? draft : exampleJob();
+  state.job = draft && draft.steps ? draft : blankJob();
   renderAll();
   loadRoster();
 })();
