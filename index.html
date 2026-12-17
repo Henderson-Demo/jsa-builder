@@ -786,6 +786,7 @@ function blankCustomHazard(){
 const state = {
   library: loadLibrary(),
   job: null,
+  roster: [],
   pickerCtx: null, // stepId when picker opened to insert, null when opened as pure library manager
 };
 
@@ -1030,7 +1031,7 @@ function renderSignoff(){
   const el = document.getElementById("sigList");
   el.innerHTML = state.job.signoff.map(s=>(
     '<div class="sigrow" data-id="'+s.id+'">'+
-      '<div class="sn"><input type="text" data-f="name" placeholder="Full name" value="'+(s.name||"").replace(/"/g,"&quot;")+'"></div>'+
+      '<div class="sn"><input type="text" data-f="name" list="rosterNames" placeholder="Full name" value="'+(s.name||"").replace(/"/g,"&quot;")+'"></div>'+
       '<div class="sc"><input type="text" data-f="company" placeholder="Company" value="'+(s.company||"").replace(/"/g,"&quot;")+'"></div>'+
       '<div class="sp"><div class="sigpad"><canvas></canvas><img alt="signature"><span class="ph no-print">Tap &amp; drag to sign</span></div></div>'+
       '<div class="sd no-print" style="display:flex;gap:4px;">'+
@@ -1080,6 +1081,13 @@ function setupSigRow(row){
   });
   function finish(){
     if(!drawing) return; drawing=false;
+    const check = checkPersonCompetency(s.name);
+    if(check.applicable && check.fails.length){
+      try{ ctx.clearRect(0,0,canvas.width,canvas.height); }catch(e){}
+      showSaved();
+      showCompetencyBlock(s.name, check.fails);
+      return;
+    }
     s.sig = canvas.toDataURL("image/png");
   }
   canvas.addEventListener("pointerup",finish);
@@ -1350,6 +1358,144 @@ function showEmailFallback(to, subject, body){
 
 const JSA_BACKEND_URL = "https://script.google.com/macros/s/AKfycbzruq-Wes5chKkPAfeEyXg_TrvhY-_pehgqOwYslFFVXCudInhK-G2OCTAC4XSBTWvr/exec";
 
+// ---------- competency hard-block (sign-off vs ROSTER) ----------
+const HAZARD_COMPETENCY_MAP = {
+  "Asbestos": ["Asbestos Awareness", "Class B", "Class A", "Supervise Removal", "WorkSafe (B) Nominated", "WorkSafe (A) Nominated"],
+  "Chemical Contact": ["Health Monitoring"],
+  "Collapse": ["EWP", "Low Level Scaffold"],
+  "Collision": ["Driver Competent", "D Endorsement", "Forklift Operator", "WTR Competent", "WTR Endorsement"],
+  "Confined Spaces": ["Confined Space"],
+  "Dust": ["HF Fit Test", "FF Fit Test"],
+  "Falling Objects": ["Safety Observer"],
+  "Falls": ["EWP", "Heights Bas.", "Heights Adv.", "Low Level Scaffold"],
+  "Fire": ["Fire Warden", "Permit Receiver"],
+  "Fumes": ["HF Fit Test", "FF Fit Test"],
+  "Hot Works": ["Permit Receiver", "Fire Warden"],
+  "Machine Failure": ["EWP", "Forklift Operator", "Driver Competent", "D Endorsement"],
+  "Overturning": ["Driver Competent", "D Endorsement", "Forklift Operator"],
+  "Poor Air": ["HF Fit Test", "FF Fit Test"],
+  "Poor Light": ["Driver Competent"],
+  "Projectiles": ["Concrete Saw"],
+  "Service Strike": ["Permit Receiver"],
+  "Soil Pollution": ["Asbestos Awareness"],
+  "Water Pollution": ["Asbestos Awareness"],
+  "Welding": ["Permit Receiver", "Fire Warden"],
+  "Wet Weather": ["Driver Competent"]
+};
+
+function parseNZDate(s){
+  if(typeof s !== "string") return null;
+  const m = s.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  if(!m) return null;
+  let [, d, mo, y] = m;
+  d = parseInt(d,10); mo = parseInt(mo,10); y = parseInt(y,10);
+  if(y < 100) y += 2000;
+  const dt = new Date(y, mo-1, d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==mo-1 || dt.getDate()!==d) return null;
+  return dt;
+}
+
+function competencyStatus(value){
+  if(value===undefined || value===null || String(value).trim()==="") return {ok:false, reason:"missing"};
+  const v = String(value).trim();
+  if(v.toUpperCase()==="Y") return {ok:true};
+  const dt = parseNZDate(v);
+  if(dt){
+    const today = new Date(); today.setHours(0,0,0,0);
+    if(dt.getTime() >= today.getTime()) return {ok:true, expiry:dt};
+    return {ok:false, reason:"expired", expiry:dt};
+  }
+  // any other non-blank value (e.g. an access card / ID number) — not a recognised competency flag,
+  // so don't block on it; it simply isn't one of the columns we check against anyway.
+  return {ok:true};
+}
+
+function findRosterPerson(name){
+  if(!name || !state.roster || !state.roster.length) return null;
+  const target = String(name).trim().toLowerCase();
+  if(!target) return null;
+  return state.roster.find(p => String(p.Name||p.name||"").trim().toLowerCase() === target) || null;
+}
+
+function requiredHazardsForJob(job){
+  const out = new Map();
+  if(!job || !job.steps) return [];
+  job.steps.forEach(step=>{
+    (step.hazards||[]).forEach(h=>{
+      if(!h || !h.name) return;
+      const options = HAZARD_COMPETENCY_MAP[h.name];
+      if(options && !out.has(h.name)) out.set(h.name, {hazardName:h.name, options});
+    });
+  });
+  return Array.from(out.values());
+}
+
+function checkPersonCompetency(name){
+  const person = findRosterPerson(name);
+  if(!person) return {applicable:false, fails:[]};
+  const required = requiredHazardsForJob(state.job);
+  const fails = [];
+  required.forEach(({hazardName, options})=>{
+    const held = options.some(col => competencyStatus(person[col]).ok);
+    if(!held) fails.push({hazardName, options});
+  });
+  return {applicable:true, fails};
+}
+
+function loadRoster(){
+  fetch(JSA_BACKEND_URL + "?action=roster")
+    .then(r=>r.json())
+    .then(data=>{
+      state.roster = Array.isArray(data) ? data : (data && data.roster) || [];
+      renderRosterDatalist();
+    })
+    .catch(e=>{ console.warn("Could not load roster for competency check", e); });
+}
+
+function renderRosterDatalist(){
+  let dl = document.getElementById("rosterNames");
+  if(!dl){ dl = document.createElement("datalist"); dl.id = "rosterNames"; document.body.appendChild(dl); }
+  dl.innerHTML = (state.roster||[]).map(p=>{
+    const n = (p.Name||p.name||"").toString().replace(/"/g,"&quot;");
+    return n ? '<option value="'+n+'">' : "";
+  }).join("");
+}
+
+function showCompetencyBlock(name, fails){
+  const hazardNames = fails.map(f=>f.hazardName);
+  const detail = fails.map(f=>
+    f.hazardName+" (needs one of: "+f.options.join(", ")+")"
+  ).join("<br>");
+  const ov = document.createElement("div");
+  ov.className = "overlay";
+  ov.innerHTML =
+    '<div class="modal">'+
+      '<h3>Sign-off blocked</h3>'+
+      '<p><b>'+(name||"This person")+'</b> does not have a current competency recorded for:</p>'+
+      '<p>'+detail+'</p>'+
+      '<p>Their signature has not been saved. HSQE, Anthony and Siosiua have been notified.</p>'+
+      '<div class="mf"><button class="btn small primary" data-close>Close</button></div>'+
+    '</div>';
+  document.body.appendChild(ov);
+  ov.addEventListener("click", e=>{ if(e.target===ov) ov.remove(); });
+  ov.querySelector('[data-close]').addEventListener("click",()=>ov.remove());
+
+  const job = state.job || {};
+  fetch(JSA_BACKEND_URL, {
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify({
+      action: "competencyBlock",
+      jobName: (job.meta && job.meta.project) || "",
+      siteName: (job.meta && job.meta.address) || "",
+      personName: name || "",
+      hazardName: hazardNames.join(", "),
+      missingCompetencies: fails.map(f=>f.hazardName+" (needs one of: "+f.options.join(", ")+")"),
+      date: new Date().toISOString()
+    })
+  }).catch(e=>{ console.warn("Could not send competency-block notification", e); });
+}
+
 function blobToBase64(blob){
   return new Promise((resolve, reject)=>{
     const reader = new FileReader();
@@ -1577,6 +1723,7 @@ document.getElementById("fileLoad").addEventListener("change",e=>{
   try{ const raw = localStorage.getItem("hdl_jsa_draft_v1"); if(raw) draft = JSON.parse(raw); }catch(e){}
   state.job = draft && draft.steps ? draft : exampleJob();
   renderAll();
+  loadRoster();
 })();
 
 
